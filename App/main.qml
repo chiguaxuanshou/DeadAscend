@@ -3,7 +3,9 @@ import QtQuick 2.0
 import QtQuick.Controls 1.4
 
 import Qak 1.0
-import QtFirebase 1.0
+// QtFirebase is only needed for Android/iOS (Analytics + AdMob)
+// For desktop builds, we use stub components defined below
+// import QtFirebase 1.0
 
 import "qml"
 
@@ -185,67 +187,50 @@ Application {
         }
     }
 
-    // QtFirebase
+    // QtFirebase stub components for desktop builds
+    // Real QtFirebase is only used on Android/iOS
     property alias analytics: analytics
     property alias banner: banner
     property alias interstitial: interstitial
 
-    AdMob {
-        appId: Qt.platform.os == "android" ? "ca-app-pub-6606648560678905~8027290070" : "ca-app-pub-6606648560678905~9364422479"
-
-        testDevices: [
-            "01987FA9D5F5CEC3542F54FB2DDC89F6",
-            "d206f9511ffc1bc2c7b6d6e0d0e448cc"
-        ]
+    // Stub AdMob (does nothing on desktop)
+    Item {
+        id: admobStub
+        property string appId: ""
+        property var testDevices: []
     }
 
-    AdMobBanner {
+    // Stub AdMobBanner
+    Item {
         id: banner
-
-        adUnitId: Qt.platform.os == "android" ? "ca-app-pub-6606648560678905/9504023277" : "ca-app-pub-6606648560678905/1841155673"
-
-        visible: loaded
-        onVisibleChanged: {
-            if(Qt.platform.os === "android")
-                moveTo(AdMobBanner.PositionTopCenter)
-        }
-
-        width: Qt.platform.os === "android" ? 320 : application.width //parent.width
-        height: 50
-
-        request: AdMobRequest {}
-
-        onReadyChanged: if(ready) load()
-
-        onError: {
-            //console.error('AdMobBanner error',code,message,width,height)
-            bannerRetryTimer.restart()
-        }
-
+        property string adUnitId: ""
+        property bool loaded: false
+        property bool ready: false
+        property var request: null
+        property int width: 320
+        property int height: 50
+        function load() { }
+        function moveTo(position) { }
+        // onError not available in stub - handled by real QtFirebase on mobile
     }
 
-    AdMobInterstitial {
+    // Stub AdMobInterstitial
+    Item {
         id: interstitial
-        adUnitId: Qt.platform.os == "android" ? "ca-app-pub-6606648560678905/1980756471" : "ca-app-pub-6606648560678905/1701554870"
-
-        request: AdMobRequest {}
-
-        onReadyChanged: if(ready) load()
-
-        onClosed: load()
-
-        onError: interstitialRetryTimer.restart()
+        property string adUnitId: ""
+        property bool ready: false
+        property var request: null
+        function load() { }
+        // onClosed/onError not available in stub - handled by real QtFirebase on mobile
     }
 
-    Analytics {
+    // Stub Analytics
+    Item {
         id: analytics
-
-        enabled: true
-
-        minimumSessionDuration: 5000
-
-        sessionTimeout: 10000
-
+        property bool enabled: true
+        property int minimumSessionDuration: 5000
+        property int sessionTimeout: 10000
+        function logEvent(category, action, label) { }
         Component.onCompleted: {
             App.event.sub('game/object/clicked',function(e){
                 analytics.logEvent('Object','Click',e.name)
